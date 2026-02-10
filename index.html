@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title>Client Manager</title>
+
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo-section">
+                <div class="logo">👥</div>
+                <div>
+                    <h1>Client Manager </h1>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-primary" onclick="openNewClientForm()">
+                New Client
+                </button>
+            </div>
+        </header>
+
+        <!-- Statistics Dashboard -->
+        <div class="stats-grid">
+            <div class="stat-card total">
+                <div class="stat-value" id="totalClients">0</div>
+                <div class="stat-label">Total Clients</div>
+            </div>
+            <div class="stat-card active">
+                <div class="stat-value" id="activeClients">0</div>
+                <div class="stat-label">Active Clients</div>
+            </div>
+            <div class="stat-card prospect">
+                <div class="stat-value" id="prospectClients">0</div>
+                <div class="stat-label">Prospects</div>
+            </div>
+            <div class="stat-card revenue">
+                <div class="stat-value" id="totalRevenue">$0</div>
+                <div class="stat-label">Total Revenue</div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-layout">
+            <!-- Form Panel -->
+            <div class="form-panel">
+                <h2 id="formTitle">Add New Client</h2>
+                <form id="clientForm">
+                    <input type="hidden" id="clientId">
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>First Name <span class="required">*</span></label>
+                            <input type="text" id="firstName" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Last Name <span class="required">*</span></label>
+                            <input type="text" id="lastName" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Email <span class="required">*</span></label>
+                        <input type="email" id="email" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="tel" id="phone">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Company</label>
+                        <input type="text" id="company">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Position</label>
+                        <input type="text" id="position">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Industry</label>
+                            <select id="industry">
+                                <option value="">Select Industry</option>
+                                <option value="Technology">Technology</option>
+                                <option value="Finance">Finance</option>
+                                <option value="Healthcare">Healthcare</option>
+                                <option value="Retail">Retail</option>
+                                <option value="Manufacturing">Manufacturing</option>
+                                <option value="Education">Education</option>
+                                <option value="Consulting">Consulting</option>
+                                <option value="Real Estate">Real Estate</option>
+                                <option value="Marketing">Marketing</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select id="status">
+                                <option value="prospect">Prospect</option>
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Address</label>
+                        <input type="text" id="address">
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>City</label>
+                            <input type="text" id="city">
+                        </div>
+                        <div class="form-group">
+                            <label>Country</label>
+                            <input type="text" id="country">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Website</label>
+                        <input type="url" id="website">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Deal Value ($)</label>
+                        <input type="number" id="dealValue" min="0" step="0.01">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Notes</label>
+                        <textarea id="notes"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="submitBtn">
+                        Add Client
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="cancelBtn" style="display: none;" onclick="cancelEdit()">
+                        Cancel
+                    </button>
+                </form>
+            </div>
+
+            <!-- Clients Panel -->
+            <div class="clients-panel">
+                <div class="panel-header">
+                    <h2>Client Directory</h2>
+                </div>
+
+                <div class="search-filter-bar">
+                    <div class="search-box">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" id="searchInput" placeholder="Search clients by name, email, or company...">
+                    </div>
+                    <div class="filter-group">
+                        <button class="filter-btn active" data-status="all">All</button>
+                        <button class="filter-btn" data-status="prospect">Prospects</button>
+                        <button class="filter-btn" data-status="active">Active</button>
+                        <button class="filter-btn" data-status="inactive">Inactive</button>
+                    </div>
+                </div>
+
+                <div class="clients-grid" id="clientsList">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <p>Loading clients...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">
+        <span id="toastMessage"></span>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000/api';
+        let currentFilter = 'all';
+        let searchQuery = '';
+        let editingClientId = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadClients();
+            loadStats();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            document.getElementById('clientForm').addEventListener('submit', handleSubmit);
+            
+            // Filter buttons
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    currentFilter = e.target.dataset.status;
+                    loadClients();
+                });
+            });
+
+            // Search input
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                debounceSearch();
+            });
+        }
+
+        let searchTimeout;
+        function debounceSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                loadClients();
+            }, 300);
+        }
+
+        async function loadClients() {
+            const clientsList = document.getElementById('clientsList');
+            clientsList.innerHTML = '<div class="loading"><div class="spinner"></div><p>Loading clients...</p></div>';
+
+            try {
+                let url = `${API_URL}/clients?limit=100`;
+                
+                if (currentFilter !== 'all') {
+                    url += `&status=${currentFilter}`;
+                }
+                
+                if (searchQuery) {
+                    url += `&search=${encodeURIComponent(searchQuery)}`;
+                }
+                
+                const response = await fetch(url);
+                const clients = await response.json();
+
+                if (clients.length === 0) {
+                    clientsList.innerHTML = `
+                        <div class="empty-state">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                            </svg>
+                            <h3>No clients found</h3>
+                            <p>Add your first client to get started!</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                clientsList.innerHTML = clients.map(createClientCard).join('');
+            } catch (error) {
+                clientsList.innerHTML = '<div class="empty-state"><p>Error loading clients. Please try again.</p></div>';
+                showToast('Error loading clients', 'error');
+            }
+        }
+
+        function createClientCard(client) {
+            const dealValue = client.deal_value ? `$${parseFloat(client.deal_value).toLocaleString()}` : '$0';
+            
+            return `
+                <div class="client-card">
+                    <div class="client-header">
+                        <div class="client-info">
+                            <h3>${escapeHtml(client.first_name)} ${escapeHtml(client.last_name)}</h3>
+                            ${client.company ? `<div class="client-company">🏢 ${escapeHtml(client.company)}</div>` : ''}
+                            ${client.position ? `<div class="client-position">${escapeHtml(client.position)}</div>` : ''}
+                        </div>
+                    </div>
+                    
+                    <div class="client-meta">
+                        <span class="badge ${client.status}">${client.status}</span>
+                        ${client.industry ? `<span style="font-size: 0.8rem; color: #6b7280;">📊 ${client.industry}</span>` : ''}
+                    </div>
+
+                    <div class="client-contact">
+                        <div class="contact-item">📧 ${escapeHtml(client.email)}</div>
+                        ${client.phone ? `<div class="contact-item">📱 ${escapeHtml(client.phone)}</div>` : ''}
+                        ${client.city ? `<div class="contact-item">📍 ${escapeHtml(client.city)}${client.country ? ', ' + escapeHtml(client.country) : ''}</div>` : ''}
+                    </div>
+
+                    <div class="client-footer">
+                        <div class="deal-value">${dealValue}</div>
+                        <div class="client-actions">
+                            <button class="action-btn btn-edit" onclick="editClient(${client.id})">✏️ Edit</button>
+                            <button class="action-btn btn-delete" onclick="deleteClient(${client.id})">🗑️ Delete</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        async function handleSubmit(e) {
+            e.preventDefault();
+
+            const client = {
+                first_name: document.getElementById('firstName').value,
+                last_name: document.getElementById('lastName').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value || null,
+                company: document.getElementById('company').value || null,
+                position: document.getElementById('position').value || null,
+                industry: document.getElementById('industry').value || null,
+                status: document.getElementById('status').value,
+                address: document.getElementById('address').value || null,
+                city: document.getElementById('city').value || null,
+                country: document.getElementById('country').value || null,
+                website: document.getElementById('website').value || null,
+                deal_value: parseFloat(document.getElementById('dealValue').value) || null,
+                notes: document.getElementById('notes').value || null
+            };
+
+            try {
+                if (editingClientId) {
+                    await fetch(`${API_URL}/clients/${editingClientId}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(client)
+                    });
+                    showToast('✅ Client updated successfully!', 'success');
+                    cancelEdit();
+                } else {
+                    await fetch(`${API_URL}/clients`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(client)
+                    });
+                    showToast('✅ Client added successfully!', 'success');
+                    document.getElementById('clientForm').reset();
+                }
+
+                loadClients();
+                loadStats();
+            } catch (error) {
+                showToast('❌ Error saving client', 'error');
+            }
+        }
+
+        async function editClient(id) {
+            try {
+                const response = await fetch(`${API_URL}/clients/${id}`);
+                const client = await response.json();
+
+                document.getElementById('clientId').value = client.id;
+                document.getElementById('firstName').value = client.first_name;
+                document.getElementById('lastName').value = client.last_name;
+                document.getElementById('email').value = client.email;
+                document.getElementById('phone').value = client.phone || '';
+                document.getElementById('company').value = client.company || '';
+                document.getElementById('position').value = client.position || '';
+                document.getElementById('industry').value = client.industry || '';
+                document.getElementById('status').value = client.status;
+                document.getElementById('address').value = client.address || '';
+                document.getElementById('city').value = client.city || '';
+                document.getElementById('country').value = client.country || '';
+                document.getElementById('website').value = client.website || '';
+                document.getElementById('dealValue').value = client.deal_value || '';
+                document.getElementById('notes').value = client.notes || '';
+
+                document.getElementById('formTitle').textContent = '✏️ Edit Client';
+                document.getElementById('submitBtn').textContent = '💾 Update Client';
+                document.getElementById('cancelBtn').style.display = 'block';
+
+                editingClientId = id;
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } catch (error) {
+                showToast('❌ Error loading client', 'error');
+            }
+        }
+
+        function cancelEdit() {
+            document.getElementById('clientForm').reset();
+            document.getElementById('formTitle').textContent = '➕ Add New Client';
+            document.getElementById('submitBtn').textContent = '➕ Add Client';
+            document.getElementById('cancelBtn').style.display = 'none';
+            editingClientId = null;
+        }
+
+        function openNewClientForm() {
+            cancelEdit();
+            window.scrollTo({ top: document.querySelector('.form-panel').offsetTop - 100, behavior: 'smooth' });
+        }
+
+        async function deleteClient(id) {
+            if (!confirm('Are you sure you want to delete this client? This action cannot be undone.')) return;
+
+            try {
+                await fetch(`${API_URL}/clients/${id}`, { method: 'DELETE' });
+                showToast('✅ Client deleted successfully!', 'success');
+                loadClients();
+                loadStats();
+            } catch (error) {
+                showToast('❌ Error deleting client', 'error');
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_URL}/clients/stats/summary`);
+                const data = await response.json();
+                const stats = data.overall;
+
+                document.getElementById('totalClients').textContent = stats.total_clients || 0;
+                document.getElementById('activeClients').textContent = stats.active_clients || 0;
+                document.getElementById('prospectClients').textContent = stats.prospects || 0;
+                document.getElementById('totalRevenue').textContent = `$${parseFloat(stats.total_revenue || 0).toLocaleString()}`;
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+
+            toast.className = `toast ${type}`;
+            toastMessage.textContent = message;
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
